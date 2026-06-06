@@ -12,7 +12,8 @@ import {
   LogOut,
   Menu,
   X,
-  DollarSign
+  DollarSign,
+  ArrowLeftRight
 } from 'lucide-react';
 
 const Layout = ({ children }) => {
@@ -25,6 +26,7 @@ const Layout = ({ children }) => {
   const menuItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'operator', 'viewer'] },
     { path: '/taxas', label: 'Taxas de Câmbio', icon: TrendingUp, roles: ['admin', 'operator', 'viewer'] },
+    { path: '/operacoes', label: 'Operações', icon: ArrowLeftRight, roles: ['admin', 'operator'] },
     { path: '/usuarios', label: 'Usuários', icon: Users, roles: ['admin'] },
     { path: '/alertas', label: 'Alertas', icon: Bell, roles: ['admin', 'operator'] },
     { path: '/auditoria', label: 'Auditoria', icon: FileText, roles: ['admin'] },

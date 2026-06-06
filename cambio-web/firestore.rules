@@ -18,7 +18,13 @@ service cloud.firestore {
     
     match /exchange_rates/{rateId} {
       allow read: if true;
-      allow write: if isOperatorOrAdmin();
+      allow write: if isAdmin();
+    }
+    
+    match /exchange_operations/{operationId} {
+      allow read: if isAuthenticated();
+      allow create: if isOperatorOrAdmin();
+      allow update, delete: if isAdmin();
     }
     
     match /currencies/{currencyCode} {

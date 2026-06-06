@@ -7,6 +7,7 @@ import Layout from './components/Layout/Layout';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import ExchangeRates from './pages/ExchangeRates';
+import Operacoes from './pages/Operacoes';
 import Users from './pages/Users';
 import Alerts from './pages/Alerts';
 import Audit from './pages/Audit';
@@ -62,6 +63,17 @@ function App() {
                 <ProtectedRoute>
                   <Layout>
                     <ExchangeRates />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            />
+            
+            <Route
+              path="/operacoes"
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Operacoes />
                   </Layout>
                 </ProtectedRoute>
               }

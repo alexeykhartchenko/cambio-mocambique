@@ -17,7 +17,7 @@ import toast from 'react-hot-toast';
 
 const ExchangeRates = () => {
   const { rates, loading, addManualRate, reloadRates } = useExchangeRates();
-  const { userProfile, isOperator } = useAuth();
+  const { userProfile, isAdmin } = useAuth();
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedRate, setSelectedRate] = useState(null);
@@ -157,7 +157,7 @@ const ExchangeRates = () => {
           <h1 className="text-3xl font-bold text-gray-900">Taxas de Câmbio</h1>
           <p className="text-gray-600 mt-1">Gerencie as taxas de câmbio do sistema</p>
         </div>
-        {isOperator && (
+        {isAdmin && (
           <button
             onClick={openAddModal}
             className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
@@ -208,7 +208,7 @@ const ExchangeRates = () => {
                   </th>
                   <th className="text-center py-3 px-4 text-sm font-semibold text-gray-700">Spread</th>
                   <th className="text-center py-3 px-4 text-sm font-semibold text-gray-700">Data</th>
-                  {isOperator && (
+                  {isAdmin && (
                     <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Ações</th>
                   )}
                 </tr>
@@ -255,7 +255,7 @@ const ExchangeRates = () => {
                       <td className="py-4 px-4 text-center text-sm text-gray-600">
                         {rate.effective_date ? format(new Date(rate.effective_date), 'dd/MM/yyyy', { locale: pt }) : '-'}
                       </td>
-                      {isOperator && (
+                      {isAdmin && (
                         <td className="py-4 px-4 text-right">
                           <div className="flex justify-end gap-2">
                             <button
@@ -287,7 +287,7 @@ const ExchangeRates = () => {
             <p className="text-gray-500 mb-4">
               {searchTerm ? 'Nenhuma moeda encontrada para sua busca' : 'Nenhuma taxa de câmbio cadastrada'}
             </p>
-            {isOperator && !searchTerm && (
+            {isAdmin && !searchTerm && (
               <button
                 onClick={openAddModal}
                 className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
