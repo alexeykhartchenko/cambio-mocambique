@@ -7,13 +7,6 @@ export const FIREBASE_CONFIG = {
   appId: process.env.REACT_APP_FIREBASE_APP_ID || "YOUR_APP_ID"
 };
 
-export const EXCHANGE_RATE_API = {
-  baseUrl: "https://api.exchangerate-api.com/v4/latest",
-  apiKey: process.env.REACT_APP_EXCHANGE_RATE_API_KEY || "",
-  backupUrl: "https://api.freecurrencyapi.com/v1/latest",
-  backupApiKey: process.env.REACT_APP_BACKUP_API_KEY || ""
-};
-
 export const APP_CONFIG = {
   appName: "Cambio Moçambique",
   baseCurrency: "MZN",

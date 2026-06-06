@@ -1,26 +1,31 @@
-import { useState, useEffect } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { collection, getDocs, doc, updateDoc, deleteDoc, addDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../services/firebaseConfig';
-import { UserRoles } from '../../types/enums';
+import { useState, useEffect, useMemo } from 'react';
+import { useAuth } from '../contexts/AuthContext';
+import { collection, getDocs, doc, updateDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../services/firebaseConfig';
+import { FIREBASE_CONFIG } from '../services/firebase';
+import { UserRoles } from '../types/enums';
 import {
   Users as UsersIcon,
   Plus,
-  Edit2,
-  Trash2,
   Shield,
   X,
   UserCheck,
-  UserX
+  UserX,
+  Check,
+  X as XIcon,
+  Loader2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
 import toast from 'react-hot-toast';
+import { initializeApp } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 
 const Users = () => {
   const { userProfile } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -30,6 +35,16 @@ const Users = () => {
     password: '',
     role: UserRoles.VIEWER
   });
+
+  const passwordRules = useMemo(() => ({
+    minLength: formData.password.length >= 8,
+    hasUppercase: /[A-Z]/.test(formData.password),
+    hasLowercase: /[a-z]/.test(formData.password),
+    hasNumber: /[0-9]/.test(formData.password),
+    hasSpecial: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(formData.password),
+  }), [formData.password]);
+
+  const allPasswordRulesMet = Object.values(passwordRules).every(Boolean);
 
   useEffect(() => {
     loadUsers();
@@ -53,32 +68,42 @@ const Users = () => {
 
   const handleAddUser = async (e) => {
     e.preventDefault();
+    if (!allPasswordRulesMet) {
+      toast.error('A senha nao atende todos os requisitos');
+      return;
+    }
+    setCreating(true);
     try {
-      const { createUserWithEmailAndPassword } = await import('firebase/auth');
-      const { auth } = await import('../../services/firebaseConfig');
-      
+      const secondaryApp = initializeApp(FIREBASE_CONFIG, 'Secondary' + Date.now());
+      const secondaryAuth = getAuth(secondaryApp);
+
       const userCredential = await createUserWithEmailAndPassword(
-        auth,
+        secondaryAuth,
         formData.email,
         formData.password
       );
 
-      await updateDoc(doc(db, 'users', userCredential.user.uid), {
+      await setDoc(doc(db, 'users', userCredential.user.uid), {
         email: formData.email,
         name: formData.name,
         role: formData.role,
         isActive: true,
+        mustChangePassword: true,
         createdAt: serverTimestamp(),
         lastLogin: serverTimestamp()
       });
 
-      toast.success('Usuário criado com sucesso');
+      await signOut(secondaryAuth);
+
+      toast.success('Usuario criado com sucesso!');
       setShowAddModal(false);
       setFormData({ email: '', name: '', password: '', role: UserRoles.VIEWER });
       loadUsers();
     } catch (error) {
-      console.error('Erro ao criar usuário:', error);
-      toast.error('Erro ao criar usuário: ' + error.message);
+      console.error('Erro ao criar usuario:', error);
+      toast.error('Erro ao criar usuario: ' + error.message);
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -222,12 +247,13 @@ const Users = () => {
 
       {showAddModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
+          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Novo Usuário</h2>
+              <h2 className="text-2xl font-bold text-gray-900">Novo Usuario</h2>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => { if (!creating) setShowAddModal(false); }}
                 className="text-gray-400 hover:text-gray-600"
+                disabled={creating}
               >
                 <X className="h-6 w-6" />
               </button>
@@ -244,6 +270,7 @@ const Users = () => {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
+                  disabled={creating}
                 />
               </div>
 
@@ -257,6 +284,7 @@ const Users = () => {
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   required
+                  disabled={creating}
                 />
               </div>
 
@@ -269,9 +297,34 @@ const Users = () => {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  minLength="6"
                   required
+                  disabled={creating}
                 />
+                {formData.password.length > 0 && (
+                  <div className="mt-3 bg-gray-50 rounded-lg p-3 space-y-1.5">
+                    <p className="text-xs font-semibold text-gray-600 uppercase tracking-wide mb-1">Requisitos da senha</p>
+                    <div className={`flex items-center gap-2 text-xs ${passwordRules.minLength ? 'text-green-600' : 'text-gray-500'}`}>
+                      {passwordRules.minLength ? <Check className="h-3.5 w-3.5" /> : <XIcon className="h-3.5 w-3.5" />}
+                      <span>Minimo 8 caracteres</span>
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${passwordRules.hasUppercase ? 'text-green-600' : 'text-gray-500'}`}>
+                      {passwordRules.hasUppercase ? <Check className="h-3.5 w-3.5" /> : <XIcon className="h-3.5 w-3.5" />}
+                      <span>Pelo menos uma letra maiuscula</span>
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${passwordRules.hasLowercase ? 'text-green-600' : 'text-gray-500'}`}>
+                      {passwordRules.hasLowercase ? <Check className="h-3.5 w-3.5" /> : <XIcon className="h-3.5 w-3.5" />}
+                      <span>Pelo menos uma letra minuscula</span>
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${passwordRules.hasNumber ? 'text-green-600' : 'text-gray-500'}`}>
+                      {passwordRules.hasNumber ? <Check className="h-3.5 w-3.5" /> : <XIcon className="h-3.5 w-3.5" />}
+                      <span>Pelo menos um numero</span>
+                    </div>
+                    <div className={`flex items-center gap-2 text-xs ${passwordRules.hasSpecial ? 'text-green-600' : 'text-gray-500'}`}>
+                      {passwordRules.hasSpecial ? <Check className="h-3.5 w-3.5" /> : <XIcon className="h-3.5 w-3.5" />}
+                      <span>Pelo menos um caractere especial (!@#$%^&*)</span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>
@@ -282,6 +335,7 @@ const Users = () => {
                   value={formData.role}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  disabled={creating}
                 >
                   <option value={UserRoles.VIEWER}>Visualizador</option>
                   <option value={UserRoles.OPERATOR}>Operador</option>
@@ -294,14 +348,27 @@ const Users = () => {
                   type="button"
                   onClick={() => setShowAddModal(false)}
                   className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
+                  disabled={creating}
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+                  disabled={creating || !allPasswordRulesMet}
+                  className={`flex-1 px-4 py-2 rounded-lg transition flex items-center justify-center gap-2 ${
+                    creating || !allPasswordRulesMet
+                      ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      : 'bg-blue-600 text-white hover:bg-blue-700'
+                  }`}
                 >
-                  Criar Usuário
+                  {creating ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Processando...
+                    </>
+                  ) : (
+                    'Criar Usuario'
+                  )}
                 </button>
               </div>
             </form>

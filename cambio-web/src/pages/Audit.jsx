@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { auditService } from '../../services/auditService';
+import { useAuth } from '../contexts/AuthContext';
+import { auditService } from '../services/auditService';
 import {
   FileText,
   Filter,

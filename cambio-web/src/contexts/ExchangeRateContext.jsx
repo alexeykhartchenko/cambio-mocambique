@@ -31,12 +31,13 @@ export const ExchangeRateProvider = ({ children }) => {
     loadLatestRates();
   }, [loadLatestRates]);
 
-  const addManualRate = async (baseCurrency, targetCurrency, rate) => {
+  const addManualRate = async (baseCurrency, targetCurrency, buyRate, sellRate) => {
     try {
       const result = await exchangeRateService.addManualRate(
         baseCurrency,
         targetCurrency,
-        rate,
+        buyRate,
+        sellRate,
         user.uid
       );
 
@@ -54,68 +55,25 @@ export const ExchangeRateProvider = ({ children }) => {
     }
   };
 
-  const fetchAndUpdateFromAPI = async () => {
-    try {
-      setLoading(true);
-      toast.loading('Buscando taxas da API...', { id: 'api-fetch' });
-
-      const apiResult = await exchangeRateService.fetchFromAPI('USD');
-
-      if (apiResult.success) {
-        const currencies = ['MZN', 'ZAR', 'EUR', 'BRL', 'GBP'];
-        let addedCount = 0;
-
-        for (const currency of currencies) {
-          if (apiResult.rates[currency]) {
-            const result = await exchangeRateService.addAPIRate(
-              'USD',
-              currency,
-              apiResult.rates[currency],
-              apiResult.source
-            );
-            if (result.success) addedCount++;
-          }
-        }
-
-        toast.success(`${addedCount} taxas atualizadas da API`, { id: 'api-fetch' });
-        await loadLatestRates();
-        return { success: true, count: addedCount };
-      } else {
-        const backupResult = await exchangeRateService.fetchFromBackupAPI('USD');
-        if (backupResult.success) {
-          toast.success('Usando API de backup', { id: 'api-fetch' });
-          await loadLatestRates();
-          return { success: true, count: 0 };
-        } else {
-          toast.error('Erro ao buscar taxas da API', { id: 'api-fetch' });
-          return { success: false, error: 'Ambas APIs falharam' };
-        }
-      }
-    } catch (error) {
-      toast.error('Erro ao atualizar taxas', { id: 'api-fetch' });
-      return { success: false, error: error.message };
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const getRate = (baseCurrency, targetCurrency) => {
     return rates.find(
       r => r.base_currency === baseCurrency && r.target_currency === targetCurrency
     );
   };
 
-  const convert = (amount, fromCurrency, toCurrency) => {
+  const convert = (amount, fromCurrency, toCurrency, type = 'buy') => {
     if (fromCurrency === toCurrency) return amount;
 
     const rate = getRate(fromCurrency, toCurrency);
     if (rate) {
-      return amount * rate.rate;
+      const rateValue = type === 'buy' ? rate.buy_rate : rate.sell_rate;
+      return amount * rateValue;
     }
 
     const reverseRate = getRate(toCurrency, fromCurrency);
     if (reverseRate) {
-      return amount / reverseRate.rate;
+      const rateValue = type === 'buy' ? reverseRate.sell_rate : reverseRate.buy_rate;
+      return amount / rateValue;
     }
 
     return null;
@@ -126,7 +84,6 @@ export const ExchangeRateProvider = ({ children }) => {
     loading,
     lastUpdate,
     addManualRate,
-    fetchAndUpdateFromAPI,
     getRate,
     convert,
     reloadRates: loadLatestRates

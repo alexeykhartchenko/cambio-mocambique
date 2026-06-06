@@ -1,4 +1,4 @@
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 import { Settings as SettingsIcon, Database, Key, Globe, Bell } from 'lucide-react';
 
 const Settings = () => {

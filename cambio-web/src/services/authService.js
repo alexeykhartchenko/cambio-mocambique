@@ -3,9 +3,10 @@ import {
   signOut as firebaseSignOut,
   onAuthStateChanged,
   createUserWithEmailAndPassword,
-  updateProfile
+  updateProfile,
+  updatePassword
 } from 'firebase/auth';
-import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, getDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { auth, db } from './firebaseConfig';
 import { UserRoles } from '../types/enums';
 
@@ -26,6 +27,7 @@ export const authService = {
       name: name,
       role: role,
       isActive: true,
+      mustChangePassword: true,
       createdAt: serverTimestamp(),
       lastLogin: serverTimestamp()
     });
@@ -46,16 +48,39 @@ export const authService = {
   },
 
   getUserProfile: async (userId) => {
-    const userDoc = await getDoc(doc(db, 'users', userId));
-    if (userDoc.exists()) {
-      return { id: userDoc.id, ...userDoc.data() };
+    try {
+      if (!navigator.onLine) {
+        throw new Error('Cliente offline. Verifique sua conexão com a internet.');
+      }
+      const userDoc = await getDoc(doc(db, 'users', userId));
+      if (userDoc.exists()) {
+        return { id: userDoc.id, ...userDoc.data() };
+      }
+      return null;
+    } catch (error) {
+      console.error('Erro ao buscar perfil:', error);
+      throw error;
     }
-    return null;
   },
 
   updateUserLastLogin: async (userId) => {
     await setDoc(doc(db, 'users', userId), {
       lastLogin: serverTimestamp()
     }, { merge: true });
+  },
+
+  changePassword: async (newPassword) => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Nenhum usuário autenticado');
+    await updatePassword(user, newPassword);
+    await updateDoc(doc(db, 'users', user.uid), {
+      mustChangePassword: false
+    });
+  },
+
+  updateMustChangePassword: async (userId, value) => {
+    await updateDoc(doc(db, 'users', userId), {
+      mustChangePassword: value
+    });
   }
 };

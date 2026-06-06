@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 import { collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where, serverTimestamp } from 'firebase/firestore';
-import { db } from '../../services/firebaseConfig';
-import { AlertCondition } from '../../types/enums';
+import { db } from '../services/firebaseConfig';
+import { AlertCondition } from '../types/enums';
 import {
   Bell,
   Plus,

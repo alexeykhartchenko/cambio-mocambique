@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import ChangePasswordModal from '../common/ChangePasswordModal';
 import {
   LayoutDashboard,
   TrendingUp,
@@ -16,8 +17,10 @@ import {
 
 const Layout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, userProfile, logout } = useAuth();
+  const { user, userProfile, logout, mustChangePassword } = useAuth();
   const location = useLocation();
+
+  console.log('Layout - mustChangePassword:', mustChangePassword, 'userProfile:', userProfile);
 
   const menuItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin', 'operator', 'viewer'] },
@@ -120,6 +123,8 @@ const Layout = ({ children }) => {
           </div>
         </main>
       </div>
+
+      {mustChangePassword && <ChangePasswordModal />}
     </div>
   );
 };

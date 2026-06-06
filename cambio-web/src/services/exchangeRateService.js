@@ -3,66 +3,83 @@ import {
   doc,
   addDoc,
   getDocs,
-  getDoc,
   updateDoc,
-  deleteDoc,
   query,
   where,
-  orderBy,
-  limit,
   serverTimestamp,
   Timestamp
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
-import { EXCHANGE_RATE_API, APP_CONFIG } from './firebase';
 import { RateSource } from '../types/enums';
 
+export const formatCurrency = (value) => {
+  if (!value) return '';
+  const numValue = typeof value === 'string' ? parseFloat(value.replace(',', '.')) : value;
+  if (isNaN(numValue)) return '';
+  return numValue.toFixed(2).replace('.', ',');
+};
+
+export const parseCurrency = (value) => {
+  if (!value) return 0;
+  const numValue = typeof value === 'string' ? parseFloat(value.replace(',', '.')) : value;
+  return isNaN(numValue) ? 0 : numValue;
+};
+
+export const CURRENCIES = [
+  { code: 'USD', name: 'Dólar Americano', flag: '🇺🇸' },
+  { code: 'EUR', name: 'Euro', flag: '🇪🇺' },
+  { code: 'GBP', name: 'Libra Esterlina', flag: '🇬🇧' },
+  { code: 'ZAR', name: 'Rand Sul-Africano', flag: '🇿🇦' },
+  { code: 'BRL', name: 'Real Brasileiro', flag: '🇧🇷' },
+  { code: 'AOA', name: 'Kwanza Angolano', flag: '🇦🇴' },
+  { code: 'ZMW', name: 'Kwacha Zambiano', flag: '🇿🇲' },
+  { code: 'TZS', name: 'Shilling Tanzaniano', flag: '🇹🇿' },
+  { code: 'MWK', name: 'Kwacha Malawiano', flag: '🇲🇼' },
+  { code: 'NAD', name: 'Dólar Namibiano', flag: '🇳🇦' },
+  { code: 'BWP', name: 'Pula de Botswana', flag: '🇧🇼' },
+  { code: 'CNY', name: 'Yuan Chinês', flag: '🇨🇳' },
+  { code: 'JPY', name: 'Iene Japonês', flag: '🇯🇵' },
+  { code: 'CHF', name: 'Franco Suíço', flag: '🇨🇭' },
+  { code: 'CAD', name: 'Dólar Canadense', flag: '🇨🇦' },
+  { code: 'AUD', name: 'Dólar Australiano', flag: '🇦🇺' },
+  { code: 'INR', name: 'Rupia Indiana', flag: '🇮🇳' },
+  { code: 'RUB', name: 'Rublo Russo', flag: '🇷🇺' },
+  { code: 'TRY', name: 'Lira Turca', flag: '🇹🇷' },
+  { code: 'AED', name: 'Dirham dos Emirados', flag: '🇦🇪' },
+  { code: 'SAR', name: 'Rial Saudita', flag: '🇸🇦' },
+  { code: 'QAR', name: 'Rial Catariano', flag: '🇶🇦' },
+  { code: 'KWD', name: 'Dinar Kuwaitiano', flag: '🇰🇼' },
+  { code: 'EGP', name: 'Libra Egípcia', flag: '🇪🇬' },
+  { code: 'NGN', name: 'Naira Nigeriana', flag: '🇳🇬' },
+  { code: 'GHS', name: 'Cedi Ganês', flag: '🇬🇭' },
+  { code: 'KES', name: 'Shilling Queniano', flag: '🇰🇪' },
+  { code: 'UGX', name: 'Shilling Ugandense', flag: '🇺🇬' },
+  { code: 'MZN', name: 'Metical Moçambicano', flag: '🇲🇿' },
+  { code: 'SZL', name: 'Lilangeni Suazi', flag: '🇸🇿' },
+  { code: 'LSL', name: 'Loti do Lesoto', flag: '🇱🇸' },
+  { code: 'ZWL', name: 'Dólar do Zimbábue', flag: '🇿🇼' },
+  { code: 'MGA', name: 'Ariary Malgaxe', flag: '🇲🇬' },
+  { code: 'MUR', name: 'Rupia Mauriciana', flag: '🇲🇺' },
+  { code: 'SCR', name: 'Rupia de Seicheles', flag: '🇸🇨' },
+  { code: 'XAF', name: 'Franco CFA (África Central)', flag: '🌍' },
+  { code: 'XOF', name: 'Franco CFA (África Ocidental)', flag: '🌍' }
+];
+
 export const exchangeRateService = {
-  fetchFromAPI: async (baseCurrency = 'USD') => {
+  addManualRate: async (baseCurrency, targetCurrency, buyRate, sellRate, userId) => {
     try {
-      const response = await fetch(`${EXCHANGE_RATE_API.baseUrl}/${baseCurrency}`);
-      if (!response.ok) throw new Error('API request failed');
-      const data = await response.json();
-      return {
-        success: true,
-        rates: data.rates,
-        base: data.base,
-        date: data.date,
-        source: 'exchangerate-api'
-      };
-    } catch (error) {
-      console.error('Erro ao buscar taxas da API:', error);
-      return { success: false, error: error.message };
-    }
-  },
+      const existingRates = await exchangeRateService.getRatesByPair(baseCurrency, targetCurrency);
+      
+      for (const rate of existingRates) {
+        await exchangeRateService.deactivateRate(rate.id);
+      }
 
-  fetchFromBackupAPI: async (baseCurrency = 'USD') => {
-    try {
-      const response = await fetch(
-        `${EXCHANGE_RATE_API.backupUrl}?apikey=${EXCHANGE_RATE_API.backupApiKey}&base_currency=${baseCurrency}`
-      );
-      if (!response.ok) throw new Error('Backup API request failed');
-      const data = await response.json();
-      return {
-        success: true,
-        rates: data.data,
-        base: baseCurrency,
-        source: 'currencyapi'
-      };
-    } catch (error) {
-      console.error('Erro ao buscar taxas da API backup:', error);
-      return { success: false, error: error.message };
-    }
-  },
-
-  addManualRate: async (baseCurrency, targetCurrency, rate, userId) => {
-    try {
       const rateData = {
         base_currency: baseCurrency,
         target_currency: targetCurrency,
-        rate: parseFloat(rate),
+        buy_rate: parseFloat(buyRate),
+        sell_rate: parseFloat(sellRate),
         source: RateSource.MANUAL,
-        api_provider: 'manual',
         effective_date: new Date().toISOString().split('T')[0],
         created_at: serverTimestamp(),
         created_by: userId,
@@ -77,71 +94,13 @@ export const exchangeRateService = {
     }
   },
 
-  addAPIRate: async (baseCurrency, targetCurrency, rate, provider) => {
+  getRatesByPair: async (baseCurrency, targetCurrency) => {
     try {
-      const rateData = {
-        base_currency: baseCurrency,
-        target_currency: targetCurrency,
-        rate: parseFloat(rate),
-        source: RateSource.API,
-        api_provider: provider,
-        effective_date: new Date().toISOString().split('T')[0],
-        created_at: serverTimestamp(),
-        created_by: 'system',
-        is_active: true
-      };
-
-      const docRef = await addDoc(collection(db, 'exchange_rates'), rateData);
-      return { success: true, id: docRef.id };
-    } catch (error) {
-      console.error('Erro ao adicionar taxa da API:', error);
-      return { success: false, error: error.message };
-    }
-  },
-
-  getLatestRates: async (baseCurrency = APP_CONFIG.baseCurrency) => {
-    try {
-      const q = query(
-        collection(db, 'exchange_rates'),
-        where('base_currency', '==', baseCurrency),
-        where('is_active', '==', true),
-        orderBy('effective_date', 'desc')
-      );
-
-      const querySnapshot = await getDocs(q);
-      const ratesMap = new Map();
-
-      querySnapshot.forEach(doc => {
-        const data = doc.data();
-        if (!ratesMap.has(data.target_currency)) {
-          ratesMap.set(data.target_currency, {
-            id: doc.id,
-            ...data,
-            effective_date: data.effective_date instanceof Timestamp
-              ? data.effective_date.toDate()
-              : new Date(data.effective_date)
-          });
-        }
-      });
-
-      return Array.from(ratesMap.values());
-    } catch (error) {
-      console.error('Erro ao buscar taxas mais recentes:', error);
-      return [];
-    }
-  },
-
-  getRateHistory: async (baseCurrency, targetCurrency, days = 30) => {
-    try {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - days);
-
       const q = query(
         collection(db, 'exchange_rates'),
         where('base_currency', '==', baseCurrency),
         where('target_currency', '==', targetCurrency),
-        where('effective_date', '>=', startDate.toISOString().split('T')[0]),
-        orderBy('effective_date', 'asc')
+        where('is_active', '==', true)
       );
 
       const querySnapshot = await getDocs(q);
@@ -153,7 +112,45 @@ export const exchangeRateService = {
           : new Date(doc.data().effective_date)
       }));
     } catch (error) {
-      console.error('Erro ao buscar histórico de taxas:', error);
+      console.error('Erro ao buscar taxas por par:', error);
+      return [];
+    }
+  },
+
+  getLatestRates: async (baseCurrency = 'MZN') => {
+    try {
+      const q = query(
+        collection(db, 'exchange_rates'),
+        where('base_currency', '==', baseCurrency),
+        where('is_active', '==', true)
+      );
+
+      const querySnapshot = await getDocs(q);
+      const ratesMap = new Map();
+      const allRates = [];
+
+      querySnapshot.forEach(doc => {
+        const data = doc.data();
+        allRates.push({
+          id: doc.id,
+          ...data,
+          effective_date: data.effective_date instanceof Timestamp
+            ? data.effective_date.toDate()
+            : new Date(data.effective_date)
+        });
+      });
+
+      allRates.sort((a, b) => b.effective_date - a.effective_date);
+
+      for (const rate of allRates) {
+        if (!ratesMap.has(rate.target_currency)) {
+          ratesMap.set(rate.target_currency, rate);
+        }
+      }
+
+      return Array.from(ratesMap.values());
+    } catch (error) {
+      console.error('Erro ao buscar taxas mais recentes:', error);
       return [];
     }
   },
