@@ -1,12 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { auditService } from '../services/auditService';
 import {
-  FileText,
-  Filter,
-  Calendar,
-  User,
-  Activity
+  FileText, Filter, Calendar, User
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -15,16 +11,9 @@ const Audit = () => {
   const { userProfile } = useAuth();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState({
-    action: '',
-    entityType: ''
-  });
+  const [filter, setFilter] = useState({ action: '', entityType: '' });
 
-  useEffect(() => {
-    loadLogs();
-  }, []);
-
-  const loadLogs = async () => {
+  const loadLogs = useCallback(async () => {
     try {
       const auditLogs = await auditService.getAuditLogs(filter, 100);
       setLogs(auditLogs);
@@ -33,116 +22,114 @@ const Audit = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter]);
+
+  useEffect(() => { loadLogs(); }, [loadLogs]);
 
   const getActionBadge = (action) => {
     const badges = {
-      rate_created: { color: 'bg-green-100 text-green-800', label: 'Taxa Criada' },
-      rate_updated: { color: 'bg-blue-100 text-blue-800', label: 'Taxa Atualizada' },
-      rate_deactivated: { color: 'bg-orange-100 text-orange-800', label: 'Taxa Desativada' },
-      user_created: { color: 'bg-purple-100 text-purple-800', label: 'Usuário Criado' },
-      user_updated: { color: 'bg-indigo-100 text-indigo-800', label: 'Usuário Atualizado' },
-      user_login: { color: 'bg-gray-100 text-gray-800', label: 'Login' }
+      rate_created: { badge: 'badge-green', label: 'Taxa Criada' },
+      rate_updated: { badge: 'badge-blue', label: 'Taxa Atualizada' },
+      rate_deactivated: { badge: 'badge-orange', label: 'Taxa Desativada' },
+      user_created: { badge: 'badge-purple', label: 'Usuário Criado' },
+      user_updated: { badge: 'badge-indigo', label: 'Usuário Atualizado' },
+      user_login: { badge: 'badge-gray', label: 'Login' },
     };
-    const badge = badges[action] || { color: 'bg-gray-100 text-gray-800', label: action };
-    return (
-      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${badge.color}`}>
-        {badge.label}
-      </span>
-    );
+    const badge = badges[action] || { badge: 'badge-gray', label: action };
+    return <span className={badge.badge}>{badge.label}</span>;
   };
 
   if (userProfile?.role !== 'admin') {
     return (
-      <div className="text-center py-12">
-        <FileText className="h-16 w-16 mx-auto text-gray-400 mb-4" />
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Acesso Negado</h2>
-        <p className="text-gray-600">Você não tem permissão para acessar esta página.</p>
+      <div className="flex flex-col items-center justify-center px-6 py-20">
+        <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-gray-800">
+          <FileText className="h-8 w-8 text-gray-400" />
+        </div>
+        <p className="text-lg font-semibold text-gray-900 dark:text-white">Acesso Negado</p>
+        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Você não tem permissão para acessar esta página.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold text-gray-900">Logs de Auditoria</h1>
-        <p className="text-gray-600 mt-1">Histórico de todas as ações no sistema</p>
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">Logs de Auditoria</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Histórico de todas as ações no sistema</p>
+        </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center gap-4 mb-6">
-          <Filter className="h-5 w-5 text-gray-600" />
-          <select
-            value={filter.action}
-            onChange={(e) => setFilter({ ...filter, action: e.target.value })}
-            className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          >
-            <option value="">Todas as Ações</option>
-            <option value="rate_created">Taxa Criada</option>
-            <option value="rate_updated">Taxa Atualizada</option>
-            <option value="rate_deactivated">Taxa Desativada</option>
-            <option value="user_created">Usuário Criado</option>
-            <option value="user_updated">Usuário Atualizado</option>
-            <option value="user_login">Login</option>
-          </select>
-          <button
-            onClick={loadLogs}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
-            Filtrar
-          </button>
+      <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white/60 shadow-sm backdrop-blur-xl dark:border-gray-800/50 dark:bg-gray-900/60">
+        <div className="border-b border-gray-200/80 p-5 dark:border-gray-800/50">
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <Filter className="h-5 w-5 text-gray-500" />
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Filtros:</span>
+            </div>
+            <select
+              value={filter.action}
+              onChange={(e) => setFilter({ ...filter, action: e.target.value })}
+              className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 max-w-xs"
+            >
+              <option value="">Todas as Ações</option>
+              <option value="rate_created">Taxa Criada</option>
+              <option value="rate_updated">Taxa Atualizada</option>
+              <option value="rate_deactivated">Taxa Desativada</option>
+              <option value="user_created">Usuário Criado</option>
+              <option value="user_updated">Usuário Atualizado</option>
+              <option value="user_login">Login</option>
+            </select>
+          </div>
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="flex h-64 items-center justify-center">
+            <div className="flex items-center gap-3 text-gray-500 dark:text-gray-400">
+              <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-gray-200 border-t-amber-500 dark:border-gray-700" />
+              <span className="text-sm font-medium">Carregando...</span>
+            </div>
           </div>
         ) : logs.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200">
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Data/Hora</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Ação</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Entidade</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Usuário</th>
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Detalhes</th>
+                <tr className="border-b border-gray-200/80 dark:border-gray-800/50">
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Data/Hora</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Ação</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Entidade</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Usuário</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Detalhes</th>
                 </tr>
               </thead>
               <tbody>
-                {logs.map((log) => (
-                  <tr key={log.id} className="border-b border-gray-100 hover:bg-gray-50">
-                    <td className="py-3 px-4 text-sm text-gray-600">
-                      <div className="flex items-center gap-2">
+                {logs.map((log, idx) => (
+                  <tr key={log.id} className={`border-b border-gray-100 transition-colors duration-150 hover:bg-gray-50/80 dark:border-gray-800 dark:hover:bg-gray-800/40 ${idx % 2 === 0 ? 'bg-white/40 dark:bg-gray-900/40' : 'bg-white/20 dark:bg-gray-900/20'}`}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
                         <Calendar className="h-4 w-4 text-gray-400" />
                         {format(new Date(log.timestamp), 'dd/MM/yyyy HH:mm:ss', { locale: pt })}
                       </div>
                     </td>
-                    <td className="py-3 px-4">
-                      {getActionBadge(log.action)}
-                    </td>
-                    <td className="py-3 px-4 text-sm text-gray-600">
-                      {log.entity_type}
-                    </td>
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3">{getActionBadge(log.action)}</td>
+                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">{log.entity_type}</td>
+                    <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <User className="h-4 w-4 text-gray-400" />
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-gray-600 dark:text-gray-400">
                           {log.user_id === 'system' ? 'Sistema' : log.user_id?.substring(0, 8) + '...'}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-sm text-gray-600">
+                    <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                       {log.changes && Object.keys(log.changes).length > 0 ? (
                         <details className="cursor-pointer">
-                          <summary className="text-blue-600 hover:text-blue-700">Ver detalhes</summary>
-                          <pre className="mt-2 p-2 bg-gray-50 rounded text-xs overflow-x-auto">
+                          <summary className="text-brand-600 hover:text-brand-700 dark:text-brand-400">Ver detalhes</summary>
+                          <pre className="mt-2 overflow-x-auto rounded-lg bg-gray-50 p-2 text-xs dark:bg-gray-800/50">
                             {JSON.stringify(log.changes, null, 2)}
                           </pre>
                         </details>
-                      ) : (
-                        '-'
-                      )}
+                      ) : '-'}
                     </td>
                   </tr>
                 ))}
@@ -150,9 +137,12 @@ const Audit = () => {
             </table>
           </div>
         ) : (
-          <div className="text-center py-12 text-gray-500">
-            <FileText className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-            <p>Nenhum log de auditoria encontrado</p>
+          <div className="flex flex-col items-center justify-center px-6 py-20">
+            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-gray-800">
+              <FileText className="h-8 w-8 text-gray-400" />
+            </div>
+            <p className="text-lg font-semibold text-gray-900 dark:text-white">Nenhum log de auditoria encontrado</p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Nenhuma ação foi registrada no sistema até o momento.</p>
           </div>
         )}
       </div>

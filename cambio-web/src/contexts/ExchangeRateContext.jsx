@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { collection, onSnapshot, query, where, Timestamp } from 'firebase/firestore';
+import { db } from '../services/firebaseConfig';
 import { exchangeRateService } from '../services/exchangeRateService';
 import { useAuth } from './AuthContext';
 import toast from 'react-hot-toast';
@@ -28,8 +30,55 @@ export const ExchangeRateProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    loadLatestRates();
-  }, [loadLatestRates]);
+    setLoading(true);
+
+    const ratesQuery = query(
+      collection(db, 'exchange_rates'),
+      where('base_currency', '==', 'MZN'),
+      where('is_active', '==', true)
+    );
+
+    const unsubscribe = onSnapshot(
+      ratesQuery,
+      (querySnapshot) => {
+        const allRates = querySnapshot.docs.map((doc) => {
+          const data = doc.data();
+          return {
+            id: doc.id,
+            ...data,
+            effective_date: data.effective_date instanceof Timestamp
+              ? data.effective_date.toDate()
+              : new Date(data.effective_date)
+          };
+        });
+
+        allRates.sort((a, b) => b.effective_date - a.effective_date);
+
+        const latestRates = [];
+        const seen = new Set();
+
+        for (const rate of allRates) {
+          if (!seen.has(rate.target_currency)) {
+            seen.add(rate.target_currency);
+            latestRates.push(rate);
+          }
+        }
+
+        setRates(latestRates);
+        if (latestRates.length > 0) {
+          setLastUpdate(latestRates[0].effective_date);
+        }
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Erro ao sincronizar taxas:', error);
+        toast.error('Erro ao sincronizar taxas de câmbio em tempo real');
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
 
   const addManualRate = async (baseCurrency, targetCurrency, buyRate, sellRate) => {
     try {

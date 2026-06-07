@@ -3,13 +3,7 @@ import { useExchangeRates } from '../contexts/ExchangeRateContext';
 import { useAuth } from '../contexts/AuthContext';
 import { exchangeRateService, CURRENCIES, formatCurrency, parseCurrency } from '../services/exchangeRateService';
 import {
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  TrendingUp,
-  Search,
-  ArrowUpDown
+  Plus, Edit2, Trash2, X, TrendingUp, Search, ArrowUpDown, ArrowRight
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { pt } from 'date-fns/locale';
@@ -44,47 +38,25 @@ const ExchangeRates = () => {
 
   const handleAddRate = async (e) => {
     e.preventDefault();
-    
     const buyRateValue = parseCurrency(formData.buyRate);
     const sellRateValue = parseCurrency(formData.sellRate);
-    
     if (buyRateValue <= 0 || sellRateValue <= 0) {
       toast.error('As taxas devem ser maiores que zero');
       return;
     }
-
-    const result = await addManualRate(
-      'MZN',
-      formData.targetCurrency,
-      buyRateValue,
-      sellRateValue
-    );
-
-    if (result.success) {
-      closeAddModal();
-    }
+    const result = await addManualRate('MZN', formData.targetCurrency, buyRateValue, sellRateValue);
+    if (result.success) closeAddModal();
   };
 
   const handleEditRate = async (e) => {
     e.preventDefault();
-    
     const buyRateValue = parseCurrency(formData.buyRate);
     const sellRateValue = parseCurrency(formData.sellRate);
-    
     if (buyRateValue <= 0 || sellRateValue <= 0) {
       toast.error('As taxas devem ser maiores que zero');
       return;
     }
-
-    const result = await exchangeRateService.updateRate(
-      selectedRate.id,
-      {
-        buy_rate: buyRateValue,
-        sell_rate: sellRateValue
-      },
-      userProfile.uid
-    );
-
+    const result = await exchangeRateService.updateRate(selectedRate.id, { buy_rate: buyRateValue, sell_rate: sellRateValue }, userProfile.uid);
     if (result.success) {
       toast.success('Taxa atualizada com sucesso');
       setShowEditModal(false);
@@ -97,10 +69,7 @@ const ExchangeRates = () => {
   };
 
   const handleDeactivateRate = async (rateId) => {
-    if (!window.confirm('Tem certeza que deseja desativar esta taxa?')) {
-      return;
-    }
-
+    if (!window.confirm('Tem certeza que deseja desativar esta taxa?')) return;
     const result = await exchangeRateService.deactivateRate(rateId);
     if (result.success) {
       toast.success('Taxa desativada com sucesso');
@@ -112,17 +81,14 @@ const ExchangeRates = () => {
 
   const handleRateChange = (field, value) => {
     const numbers = value.replace(/[^\d]/g, '');
-    
     if (!numbers) {
       setFormData({ ...formData, [field]: '' });
       return;
     }
-    
     const numValue = parseInt(numbers, 10);
     const integerPart = Math.floor(numValue / 100);
     const decimalPart = numValue % 100;
     const formatted = `${integerPart},${decimalPart.toString().padStart(2, '0')}`;
-    
     setFormData({ ...formData, [field]: formatted });
   };
 
@@ -141,7 +107,7 @@ const ExchangeRates = () => {
     setFormData({
       targetCurrency: rate.target_currency,
       buyRate: formatCurrency(rate.buy_rate),
-      sellRate: formatCurrency(rate.sell_rate)
+      sellRate: formatCurrency(rate.sell_rate),
     });
     setShowEditModal(true);
   };
@@ -152,124 +118,108 @@ const ExchangeRates = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Taxas de Câmbio</h1>
-          <p className="text-gray-600 mt-1">Gerencie as taxas de câmbio do sistema</p>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-3xl">Taxas de Câmbio</h1>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Gerencie as taxas de câmbio do sistema</p>
         </div>
         {isAdmin && (
-          <button
-            onClick={openAddModal}
-            className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
-            <Plus className="mr-2 h-5 w-5" />
+          <button onClick={openAddModal} className="btn-gold mt-4 sm:mt-0">
+            <Plus className="h-5 w-5" />
             Nova Taxa
           </button>
         )}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <div className="flex items-center gap-4 mb-6">
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Buscar moeda..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            />
-          </div>
-          <div className="flex items-center gap-2 text-sm text-gray-500">
-            <ArrowUpDown className="h-4 w-4" />
-            <span>{filteredRates.length} moedas</span>
+      <div className="overflow-hidden rounded-2xl border border-gray-200/80 bg-white/60 shadow-sm backdrop-blur-xl dark:border-gray-800/50 dark:bg-gray-900/60">
+        <div className="border-b border-gray-200/80 p-5 dark:border-gray-800/50">
+          <div className="flex items-center gap-4">
+            <div className="relative max-w-md flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Buscar moeda..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="input pl-11"
+              />
+            </div>
+            <div className="flex items-center gap-2 rounded-xl bg-gray-50/80 px-3 py-2 text-sm text-gray-500 dark:bg-gray-800/50 dark:text-gray-400">
+              <ArrowUpDown className="h-4 w-4" />
+              <span className="font-medium">{filteredRates.length}</span>
+              <span className="hidden sm:inline">moedas</span>
+            </div>
           </div>
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+          <div className="flex h-64 items-center justify-center">
+            <div className="flex items-center gap-3 text-gray-500 dark:text-gray-400">
+              <div className="h-6 w-6 animate-spin rounded-full border-[3px] border-gray-200 border-t-amber-500 dark:border-gray-700" />
+              <span className="text-sm font-medium">Carregando...</span>
+            </div>
           </div>
         ) : filteredRates.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="border-b border-gray-200 bg-gray-50">
-                  <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">Moeda</th>
-                  <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="text-green-600">↑</span> Compra (MZN)
-                    </span>
+                <tr className="border-b border-gray-200/80 dark:border-gray-800/50">
+                  <th className="whitespace-nowrap px-4 py-3 text-left text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Moeda</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    <span className="text-emerald-600">↑</span> Compra (MZN)
                   </th>
-                  <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="text-red-600">↓</span> Venda (MZN)
-                    </span>
+                  <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                    <span className="text-red-600">↓</span> Venda (MZN)
                   </th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-gray-700">Spread</th>
-                  <th className="text-center py-3 px-4 text-sm font-semibold text-gray-700">Data</th>
-                  {isAdmin && (
-                    <th className="text-right py-3 px-4 text-sm font-semibold text-gray-700">Ações</th>
-                  )}
+                  <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Spread</th>
+                  <th className="whitespace-nowrap px-4 py-3 text-center text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Data</th>
+                  {isAdmin && <th className="whitespace-nowrap px-4 py-3 text-right text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Ações</th>}
                 </tr>
               </thead>
               <tbody>
-                {filteredRates.map((rate) => {
+                {filteredRates.map((rate, idx) => {
                   const currency = getCurrencyInfo(rate.target_currency);
-                  const spread = rate.sell_rate && rate.buy_rate 
+                  const spread = rate.sell_rate && rate.buy_rate
                     ? ((rate.sell_rate - rate.buy_rate) / rate.buy_rate * 100).toFixed(2)
                     : '0.00';
-                  
                   return (
-                    <tr key={rate.id} className="border-b border-gray-100 hover:bg-gray-50">
-                      <td className="py-4 px-4">
+                    <tr key={rate.id} className={`border-b border-gray-100 transition-colors duration-150 hover:bg-gray-50/80 dark:border-gray-800 dark:hover:bg-gray-800/40 ${idx % 2 === 0 ? 'bg-white/40 dark:bg-gray-900/40' : 'bg-white/20 dark:bg-gray-900/20'}`}>
+                      <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <span className="text-2xl">{currency.flag}</span>
+                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 text-lg dark:bg-gray-800">{currency.flag}</span>
                           <div>
-                            <div className="font-semibold text-gray-900">{rate.target_currency}</div>
-                            <div className="text-xs text-gray-500">{currency.name}</div>
+                            <div className="font-bold text-gray-900 dark:text-white">{rate.target_currency}</div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400">{currency.name}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="py-4 px-4 text-right">
-                        <span className="text-lg font-bold text-green-600">
+                      <td className="px-4 py-3 text-right">
+                        <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">
                           {formatCurrency(rate.buy_rate)}
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-right">
-                        <span className="text-lg font-bold text-red-600">
+                      <td className="px-4 py-3 text-right">
+                        <span className="text-lg font-bold text-red-600 dark:text-red-400">
                           {formatCurrency(rate.sell_rate)}
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-center">
-                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                          parseFloat(spread) > 5 
-                            ? 'bg-red-100 text-red-800' 
-                            : parseFloat(spread) > 2 
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-green-100 text-green-800'
+                      <td className="px-4 py-3 text-center">
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                          parseFloat(spread) > 5 ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300' : parseFloat(spread) > 2 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
                         }`}>
                           {spread}%
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-center text-sm text-gray-600">
+                      <td className="px-4 py-3 text-center text-sm text-gray-600 dark:text-gray-400">
                         {rate.effective_date ? format(new Date(rate.effective_date), 'dd/MM/yyyy', { locale: pt }) : '-'}
                       </td>
                       {isAdmin && (
-                        <td className="py-4 px-4 text-right">
-                          <div className="flex justify-end gap-2">
-                            <button
-                              onClick={() => openEditModal(rate)}
-                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                              title="Editar"
-                            >
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-1">
+                            <button onClick={() => openEditModal(rate)} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 dark:text-gray-400 dark:hover:bg-gray-800" title="Editar">
                               <Edit2 className="h-4 w-4" />
                             </button>
-                            <button
-                              onClick={() => handleDeactivateRate(rate.id)}
-                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition"
-                              title="Desativar"
-                            >
+                            <button onClick={() => handleDeactivateRate(rate.id)} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-red-600 transition-all duration-200 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-gray-400 dark:text-red-400 dark:hover:bg-red-900/20" title="Desativar">
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
@@ -282,17 +232,19 @@ const ExchangeRates = () => {
             </table>
           </div>
         ) : (
-          <div className="text-center py-12">
-            <TrendingUp className="h-12 w-12 mx-auto mb-4 text-gray-400" />
-            <p className="text-gray-500 mb-4">
-              {searchTerm ? 'Nenhuma moeda encontrada para sua busca' : 'Nenhuma taxa de câmbio cadastrada'}
+          <div className="flex flex-col items-center justify-center px-6 py-20">
+            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-100 dark:bg-gray-800">
+              <TrendingUp className="h-8 w-8 text-gray-400" />
+            </div>
+            <p className="text-lg font-semibold text-gray-900 dark:text-white">
+              {searchTerm ? 'Nenhuma moeda encontrada' : 'Nenhuma taxa de câmbio cadastrada'}
+            </p>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {searchTerm ? 'Tente ajustar os termos da busca.' : 'Adicione a primeira taxa para começar.'}
             </p>
             {isAdmin && !searchTerm && (
-              <button
-                onClick={openAddModal}
-                className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-              >
-                <Plus className="mr-2 h-5 w-5" />
+              <button onClick={openAddModal} className="btn-gold mt-6">
+                <Plus className="h-5 w-5" />
                 Adicionar Primeira Taxa
               </button>
             )}
@@ -301,117 +253,95 @@ const ExchangeRates = () => {
       </div>
 
       {showAddModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Nova Taxa de Câmbio</h2>
-              <button
-                onClick={closeAddModal}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-6 w-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md" onClick={closeAddModal}>
+          <div className="relative w-full max-w-md animate-fade-in rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5 dark:border-gray-800">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Nova Taxa de Câmbio</h2>
+                <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Adicione um novo par de moedas</p>
+              </div>
+              <button onClick={closeAddModal} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 dark:text-gray-400 dark:hover:bg-gray-800">
+                <X className="h-5 w-5" />
               </button>
             </div>
+            <form onSubmit={handleAddRate}>
+              <div className="space-y-4 px-6 py-5">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Moeda Base</label>
+                  <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50/80 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-200/80 text-lg dark:bg-gray-700">🇲🇿</span>
+                    <div>
+                      <div className="font-bold text-gray-900 dark:text-white">MZN</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">Metical Moçambicano</div>
+                    </div>
+                  </div>
+                </div>
 
-            <form onSubmit={handleAddRate} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Moeda Base
-                </label>
-                <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg">
-                  <span className="text-2xl">🇲🇿</span>
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Moeda Destino <span className="text-red-500">*</span></label>
+                  <select
+                    value={formData.targetCurrency}
+                    onChange={(e) => setFormData({ ...formData, targetCurrency: e.target.value })}
+                    className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 shadow-sm transition-all duration-200 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100"
+                    required
+                  >
+                    <option value="">Selecione uma moeda</option>
+                    {availableCurrencies.map(currency => (
+                      <option key={currency.code} value={currency.code}>
+                        {currency.flag} {currency.code} - {currency.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <div className="font-semibold text-gray-900">MZN</div>
-                    <div className="text-xs text-gray-500">Metical Moçambicano</div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <span className="text-emerald-600">↑</span> Taxa de Compra <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.buyRate}
+                        onChange={(e) => handleRateChange('buyRate', e.target.value)}
+                        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 pr-12 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 dark:placeholder-gray-500"
+                        placeholder="0,00"
+                        required
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-400">MZN</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <span className="text-red-600">↓</span> Taxa de Venda <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.sellRate}
+                        onChange={(e) => handleRateChange('sellRate', e.target.value)}
+                        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 pr-12 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 dark:placeholder-gray-500"
+                        placeholder="0,00"
+                        required
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-400">MZN</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Moeda Destino *
-                </label>
-                <select
-                  value={formData.targetCurrency}
-                  onChange={(e) => setFormData({ ...formData, targetCurrency: e.target.value })}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  required
-                >
-                  <option value="">Selecione uma moeda</option>
-                  {availableCurrencies.map(currency => (
-                    <option key={currency.code} value={currency.code}>
-                      {currency.flag} {currency.code} - {currency.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <span className="text-green-600">↑</span> Taxa de Compra *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={formData.buyRate}
-                      onChange={(e) => handleRateChange('buyRate', e.target.value)}
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                      placeholder="0,00"
-                      required
-                    />
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
-                      MZN
-                    </span>
+                {formData.buyRate && formData.sellRate && parseCurrency(formData.buyRate) > 0 && (
+                  <div className="animate-fade-in rounded-xl bg-blue-50/80 p-3 dark:bg-blue-900/20">
+                    <p className="text-sm text-blue-800 dark:text-blue-300">
+                      <span className="font-semibold">Spread:</span> {((parseCurrency(formData.sellRate) - parseCurrency(formData.buyRate)) / parseCurrency(formData.buyRate) * 100).toFixed(2)}%
+                    </p>
                   </div>
-                  <p className="text-xs text-gray-500 mt-1">Digite apenas números (ex: 2450 = 24,50)</p>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <span className="text-red-600">↓</span> Taxa de Venda *
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={formData.sellRate}
-                      onChange={(e) => handleRateChange('sellRate', e.target.value)}
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                      placeholder="0,00"
-                      required
-                    />
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
-                      MZN
-                    </span>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">Digite apenas números (ex: 2500 = 25,00)</p>
-                </div>
+                )}
               </div>
-
-              {formData.buyRate && formData.sellRate && parseCurrency(formData.buyRate) > 0 && (
-                <div className="p-3 bg-blue-50 rounded-lg">
-                  <p className="text-sm text-blue-800">
-                    <strong>Spread:</strong> {((parseCurrency(formData.sellRate) - parseCurrency(formData.buyRate)) / parseCurrency(formData.buyRate) * 100).toFixed(2)}%
-                  </p>
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={closeAddModal}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  Adicionar
-                </button>
+              <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+                <button type="button" onClick={closeAddModal} className="btn-secondary flex-1">Cancelar</button>
+                <button type="submit" className="btn-primary flex-1">Adicionar</button>
               </div>
             </form>
           </div>
@@ -419,90 +349,72 @@ const ExchangeRates = () => {
       )}
 
       {showEditModal && selectedRate && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6">
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Editar Taxa</h2>
-              <button
-                onClick={() => setShowEditModal(false)}
-                className="text-gray-400 hover:text-gray-600"
-              >
-                <X className="h-6 w-6" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-md" onClick={() => setShowEditModal(false)}>
+          <div className="relative w-full max-w-md animate-fade-in rounded-2xl border border-gray-200 bg-white shadow-2xl dark:border-gray-700 dark:bg-gray-900" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-200 px-6 py-5 dark:border-gray-800">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900 dark:text-white">Editar Taxa</h2>
+                <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Actualize os valores da taxa</p>
+              </div>
+              <button onClick={() => setShowEditModal(false)} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-gray-600 transition-all duration-200 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 dark:text-gray-400 dark:hover:bg-gray-800">
+                <X className="h-5 w-5" />
               </button>
             </div>
+            <form onSubmit={handleEditRate}>
+              <div className="space-y-4 px-6 py-5">
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Par de Moedas</label>
+                  <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50/80 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-200/80 text-lg dark:bg-gray-700">🇲🇿</span>
+                    <ArrowRight className="h-4 w-4 text-gray-400" />
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-200/80 text-lg dark:bg-gray-700">{getCurrencyInfo(selectedRate.target_currency).flag}</span>
+                    <div>
+                      <div className="font-bold text-gray-900 dark:text-white">MZN / {selectedRate.target_currency}</div>
+                      <div className="text-xs text-gray-500 dark:text-gray-400">{getCurrencyInfo(selectedRate.target_currency).name}</div>
+                    </div>
+                  </div>
+                </div>
 
-            <form onSubmit={handleEditRate} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Par de Moedas
-                </label>
-                <div className="flex items-center gap-3 px-4 py-3 bg-gray-50 border border-gray-300 rounded-lg">
-                  <span className="text-2xl">🇲🇿</span>
-                  <ArrowUpDown className="h-4 w-4 text-gray-400" />
-                  <span className="text-2xl">{getCurrencyInfo(selectedRate.target_currency).flag}</span>
+                <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <div className="font-semibold text-gray-900">MZN / {selectedRate.target_currency}</div>
-                    <div className="text-xs text-gray-500">{getCurrencyInfo(selectedRate.target_currency).name}</div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <span className="text-emerald-600">↑</span> Taxa de Compra
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.buyRate}
+                        onChange={(e) => handleRateChange('buyRate', e.target.value)}
+                        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 pr-12 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 dark:placeholder-gray-500"
+                        placeholder="0,00"
+                        required
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-400">MZN</span>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                      <span className="text-red-600">↓</span> Taxa de Venda
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={formData.sellRate}
+                        onChange={(e) => handleRateChange('sellRate', e.target.value)}
+                        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 pr-12 text-sm text-gray-900 shadow-sm transition-all duration-200 placeholder-gray-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-800/50 dark:text-gray-100 dark:placeholder-gray-500"
+                        placeholder="0,00"
+                        required
+                      />
+                      <span className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-gray-400">MZN</span>
+                    </div>
                   </div>
                 </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <span className="text-green-600">↑</span> Taxa de Compra
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={formData.buyRate}
-                      onChange={(e) => handleRateChange('buyRate', e.target.value)}
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                      placeholder="0,00"
-                      required
-                    />
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
-                      MZN
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <span className="text-red-600">↓</span> Taxa de Venda
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      value={formData.sellRate}
-                      onChange={(e) => handleRateChange('sellRate', e.target.value)}
-                      className="w-full px-4 py-3 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                      placeholder="0,00"
-                      required
-                    />
-                    <span className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-sm">
-                      MZN
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowEditModal(false)}
-                  className="flex-1 px-4 py-3 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-                >
-                  Salvar
-                </button>
+              <div className="flex items-center justify-end gap-3 border-t border-gray-200 px-6 py-4 dark:border-gray-800">
+                <button type="button" onClick={() => setShowEditModal(false)} className="btn-secondary flex-1">Cancelar</button>
+                <button type="submit" className="btn-primary flex-1">Salvar</button>
               </div>
             </form>
           </div>
